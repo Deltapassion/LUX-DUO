@@ -1,0 +1,222 @@
+name: LUX DUO - Compilation et publication
+# Publication automatique :
+#  - à chaque envoi sur main qui touche le logiciel, le numéro de version est lu dans desktop/package.json ;
+#  - si la Release vX.Y.Z n'existe pas encore, les 15 fichiers sont compilés puis publiés tout seuls ;
+#  - si elle existe déjà, rien n'est recompilé (changez le numéro de version pour publier une nouvelle édition).
+# Le lancement manuel (Actions → Run workflow) et les tags v* restent possibles.
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+    paths:
+      - 'LUX-DUO.html'
+      - 'desktop/**'
+      - 'packaging/ci/**'
+      - 'docs/app/version.json'
+      - 'NOUVEAUTES-*.txt'
+      - '.github/workflows/lux-duo-build.yml'
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publier les fichiers dans GitHub Releases après compilation
+        type: boolean
+        default: true
+permissions:
+  contents: read
+concurrency:
+  group: lux-duo-build-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  check:
+    name: Faut-il publier une nouvelle version ?
+    runs-on: ubuntu-24.04
+    outputs:
+      go: ${{ steps.v.outputs.go }}
+      publish: ${{ steps.v.outputs.publish }}
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: v
+        name: Lire le numéro de version et chercher la Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          MANUAL_PUBLISH: ${{ inputs.publish }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          pkg=$(node -p "require('./desktop/package.json').version")
+          html=$(grep -o "const APP_VERSION='[^']*'" LUX-DUO.html | head -1 | cut -d"'" -f2 || true)
+          web=$(node -p "require('./docs/app/version.json').version" 2>/dev/null || echo "?")
+          echo "desktop/package.json : $pkg | LUX-DUO.html : $html | docs/app/version.json : $web"
+          echo "version=$pkg" >> "$GITHUB_OUTPUT"
+          go=true; publish=false
+          if [ "$pkg" != "$html" ] || [ "$pkg" != "$web" ]; then
+            msg="Numéros de version différents (package.json $pkg, LUX-DUO.html $html, version.json $web)."
+            if [ "$EVENT" = "push" ] && [ "$REF_TYPE" = "branch" ]; then
+              echo "::notice::$msg Publication en attente : envoyez les autres fichiers de la nouvelle version."
+              echo "go=false" >> "$GITHUB_OUTPUT"; echo "publish=false" >> "$GITHUB_OUTPUT"; exit 0
+            fi
+            echo "::error::$msg"; exit 1
+          fi
+          if [ "$EVENT" = "workflow_dispatch" ]; then
+            [ "$MANUAL_PUBLISH" = "true" ] && publish=true
+          elif [ "$REF_TYPE" = "tag" ]; then
+            publish=true
+          elif gh release view "v$pkg" >/dev/null 2>&1; then
+            echo "::notice::La Release v$pkg existe déjà : rien à compiler. Pour une nouvelle édition, changez le numéro de version."
+            go=false
+          else
+            echo "::notice::Nouvelle version v$pkg : compilation et publication automatiques."
+            publish=true
+          fi
+          echo "go=$go" >> "$GITHUB_OUTPUT"
+          echo "publish=$publish" >> "$GITHUB_OUTPUT"
+  build:
+    name: ${{ matrix.platform }}
+    needs: check
+    if: needs.check.outputs.go == 'true'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {platform: Windows-x64, os: windows-2022, target: win, arch: x64}
+          - {platform: macOS-Intel, os: macos-15-intel, target: mac, arch: x64}
+          - {platform: macOS-Apple-Silicon, os: macos-15, target: mac, arch: arm64}
+          - {platform: Linux-x64, os: ubuntu-24.04, target: linux, arch: x64}
+          - {platform: Linux-RaspberryPi-arm64, os: ubuntu-24.04-arm, target: linux, arch: arm64}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Préparer le HTML et les ressources
+        run: node packaging/ci/prepare.cjs
+      - name: Installer les dépendances Linux
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y fakeroot dpkg-dev rpm libfuse2t64
+      - name: Installer Electron et electron-builder
+        working-directory: desktop
+        shell: bash
+        run: |
+          if [ -f package-lock.json ]; then npm ci --no-audit --no-fund; else npm install --no-audit --no-fund; fi
+      - name: Compiler
+        working-directory: desktop
+        shell: bash
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+          TARGET: ${{ matrix.target }}
+          ARCH: ${{ matrix.arch }}
+        run: |
+          rm -rf dist
+          npx --no-install electron-builder --"$TARGET" --"$ARCH" --publish never
+      - name: Vérifier les fichiers produits
+        shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+          ARCH: ${{ matrix.arch }}
+        run: |
+          python - <<'PY'
+          import os, pathlib, shutil
+          target=os.environ['TARGET']; arch=os.environ['ARCH']; dist=pathlib.Path('desktop/dist')
+          expected={'win':['LUX-DUO-Windows-Setup.exe','LUX-DUO-Windows-portable.exe',f'LUX-DUO-Windows-{arch}.zip'], 'mac':[f'LUX-DUO-macOS-{arch}.dmg',f'LUX-DUO-macOS-{arch}.zip'], 'linux':[f'LUX-DUO-Linux-{arch}.AppImage',f'LUX-DUO-Linux-{arch}.deb',f'LUX-DUO-Linux-{arch}.tar.gz']}[target]
+          out=pathlib.Path('release-files');out.mkdir(exist_ok=True)
+          print('Fichiers produits :', ', '.join(sorted(p.name for p in dist.iterdir() if p.is_file())))
+          for name in expected:
+              p=dist/name
+              if not p.is_file() and target=='linux':
+                  # One architecture per runner; electron-builder may omit x64 or use x86_64/amd64.
+                  suffix=next(ext for ext in ('.AppImage','.deb','.tar.gz') if name.endswith(ext))
+                  candidates=[f for f in dist.iterdir() if f.is_file() and f.name.lower().endswith(suffix.lower()) and f.stat().st_size>0]
+                  if len(candidates)==1:
+                      p=candidates[0]
+                      print('Normalisation :',p.name,'->',name)
+                  else:
+                      raise SystemExit('Format absent ou ambigu : '+suffix+' ; candidats : '+str([f.name for f in candidates]))
+              if not p.is_file() or p.stat().st_size==0: raise SystemExit('Fichier de compilation absent : '+str(p))
+              shutil.copy2(p,out/name)
+              print(name,p.stat().st_size)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lux-${{ matrix.platform }}
+          path: release-files/*
+          if-no-files-found: error
+          compression-level: 0
+  web:
+    name: Version HTML autonome
+    needs: check
+    if: needs.check.outputs.go == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node packaging/ci/prepare.cjs
+      - run: |
+          mkdir -p release-files
+          cp LUX-DUO.html release-files/
+          zip -j release-files/LUX-DUO.zip LUX-DUO.html
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lux-web
+          path: release-files/*
+          if-no-files-found: error
+  release:
+    name: Publier la Release GitHub
+    needs: [check, build, web]
+    if: needs.check.outputs.go == 'true' && needs.check.outputs.publish == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: lux-*
+          path: release-files
+          merge-multiple: true
+      - name: Publier uniquement après réussite de toutes les compilations
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=$(node -p "require('./desktop/package.json').version")
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          tag="v$version"
+          if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+            test "$(git rev-list -n 1 "$tag")" = "$GITHUB_SHA" || { echo "Le tag $tag pointe vers un autre commit : utilisez une nouvelle version."; exit 1; }
+          fi
+          test "$(find release-files -maxdepth 1 -type f | wc -l)" -eq 15
+          (cd release-files && sha256sum * > SHA256SUMS.txt)
+          notes="NOUVEAUTES-$version.txt"
+          args=(--title "LUX DUO $version" --target "$GITHUB_SHA" --latest)
+          if [ -f "$notes" ]; then args+=(--notes-file "$notes"); else args+=(--generate-notes); fi
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" release-files/* --clobber
+          else
+            gh release create "$tag" release-files/* "${args[@]}"
+          fi
+          echo "::notice::Release $tag publiée : https://github.com/$GH_REPO/releases/tag/$tag"
