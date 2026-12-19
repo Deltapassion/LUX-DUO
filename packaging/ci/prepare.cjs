@@ -1,0 +1,23 @@
+// LUX DUO — prépare l'application de bureau à partir du fichier autonome LUX-DUO.html (aucune reconstruction).
+const fs = require('node:fs');
+const path = require('node:path');
+const crypto = require('node:crypto');
+const root = path.resolve(__dirname, '../..');
+const at = p => path.join(root, p);
+const hash = d => crypto.createHash('sha256').update(d).digest('hex');
+const html = fs.readFileSync(at('LUX-DUO.html'));
+const pkg = JSON.parse(fs.readFileSync(at('desktop/package.json'), 'utf8'));
+const m = html.toString('utf8').match(/const APP_VERSION='([^']+)'/);
+if (!m || m[1] !== pkg.version) throw Error('Version incohérente : LUX-DUO.html ' + (m && m[1]) + ' / package.json ' + pkg.version);
+if (process.env.GITHUB_REF_TYPE === 'tag' && process.env.GITHUB_REF_NAME !== 'v' + pkg.version) throw Error('Le tag doit être v' + pkg.version);
+const copy = at('docs/app/LUX-DUO.html');
+if (!fs.existsSync(copy) || hash(fs.readFileSync(copy)) !== hash(html)) throw Error('docs/app/LUX-DUO.html absent ou différent de LUX-DUO.html');
+for (const p of ['desktop/main.js', 'desktop/preload.js', 'desktop/signer-mac.js']) if (!fs.existsSync(at(p))) throw Error('Fichier requis : ' + p);
+fs.mkdirSync(at('desktop/app'), { recursive: true });
+fs.writeFileSync(at('desktop/app/LUX-DUO.html'), html);
+fs.mkdirSync(at('desktop/build'), { recursive: true });
+const fallback = (dest, srcs) => { if (fs.existsSync(at(dest))) return; const s = srcs.find(p => fs.existsSync(at(p))); if (!s) throw Error('Ressource manquante : ' + dest); fs.copyFileSync(at(s), at(dest)); };
+fallback('desktop/build/icon.png', ['desktop/icon.png', 'packaging/ci/icon.png', 'docs/icon.png']);
+fallback('desktop/icon.png', ['desktop/build/icon.png']);
+fallback('desktop/build/LICENSE.txt', ['LICENSE']);
+console.log('Préparation OK — v' + pkg.version + ' — SHA256 ' + hash(html));

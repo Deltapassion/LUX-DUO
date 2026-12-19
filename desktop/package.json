@@ -1,0 +1,102 @@
+{
+  "name": "lux-duo",
+  "productName": "LUX DUO",
+  "version": "1.0.0",
+  "description": "Calcul et implantation d'éclairage intérieur : nombre de luminaires, plan coté, courbes isolux, catalogues Philips et LEDVANCE, dossier client PDF",
+  "homepage": "https://deltapassion.github.io/LUX-DUO/",
+  "author": {
+    "name": "Jacques Branas",
+    "email": "deltapassion@gmx.com"
+  },
+  "license": "GPL-3.0-or-later",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder"
+  },
+  "devDependencies": {
+    "electron": "^45.5.0",
+    "electron-builder": "^26.0.0"
+  },
+  "build": {
+    "appId": "io.github.deltapassion.luxduo",
+    "productName": "LUX DUO",
+    "copyright": "Jacques Branas — GNU GPL v3",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "icon.png",
+      "app/**"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "artifactName": "LUX-DUO-Windows-${arch}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "multiLanguageInstaller": true,
+      "license": "build/LICENSE.txt",
+      "artifactName": "LUX-DUO-Windows-Setup.${ext}"
+    },
+    "portable": {
+      "artifactName": "LUX-DUO-Windows-portable.${ext}"
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg"
+        },
+        {
+          "target": "zip"
+        }
+      ],
+      "category": "public.app-category.education",
+      "icon": "build/icon.png",
+      "identity": null,
+      "artifactName": "LUX-DUO-macOS-${arch}.${ext}"
+    },
+    "dmg": {
+      "title": "LUX DUO"
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb",
+        "tar.gz"
+      ],
+      "category": "Education",
+      "icon": "build/icon.png",
+      "maintainer": "Jacques Branas <deltapassion@gmx.com>",
+      "synopsis": "Calcul et implantation d'éclairage intérieur",
+      "artifactName": "LUX-DUO-Linux-${arch}.${ext}"
+    },
+    "afterPack": "./signer-mac.js"
+  }
+}

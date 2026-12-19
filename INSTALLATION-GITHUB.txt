@@ -1,0 +1,35 @@
+LUX DUO 1.0.0 — mise en ligne sur GitHub (première publication)
+================================================================
+
+1. Créer le dépôt
+   Sur github.com, compte Deltapassion : New repository → nom exact « LUX-DUO », Public,
+   sans README ni licence (ils sont dans ce dossier).
+
+2. Envoyer les fichiers (interface web : 100 fichiers et 25 Mo par fichier au maximum par envoi)
+   Décompresser le ZIP. Dans le dépôt : Add file → Upload files, puis glisser en plusieurs envois :
+   a) les fichiers de la racine + les dossiers src, desktop, packaging ;
+   b) le dossier docs (site, images, notice) — s'il dépasse 100 fichiers, envoyer docs/notice à part ;
+   c) le dossier caché .github (sur Windows / Mac il peut être masqué : afficher les fichiers cachés,
+      ou créer à la main .github/workflows/lux-duo-build.yml avec « Add file → Create new file »
+      et y coller le contenu du fichier).
+   Chaque envoi : « Commit changes » sur la branche main.
+
+3. Activer le site
+   Settings → Pages → Source « Deploy from a branch » → Branch « main », dossier « /docs » → Save.
+   Le site sera à l'adresse https://deltapassion.github.io/LUX-DUO/ (quelques minutes).
+
+4. Compiler et publier la Release 1.0.0
+   Actions → « LUX DUO - Compilation et publication » → Run workflow → branche main.
+   - case « publish » décochée : simple essai, les fichiers compilés restent dans l'onglet Actions ;
+   - case « publish » cochée : crée la Release v1.0.0 avec les 15 fichiers + SHA256SUMS.txt,
+     et la description NOUVEAUTES-1.0.0.txt (français + anglais).
+   Compter 15 à 25 minutes. La page d'accueil affiche alors les liens et le compteur de téléchargements.
+
+5. Versions suivantes
+   Mettre le même numéro dans src/index.html (APP_VERSION), desktop/package.json et docs/app/version.json,
+   lancer « python3 src/build.py », ajouter NOUVEAUTES-X.Y.Z.txt, puis Run workflow (publish coché).
+   LUX DUO signale lui-même la nouvelle édition à ses utilisateurs (menu Aide et bandeau au démarrage).
+
+Contenu vérifié avant livraison : fichier autonome testé hors ligne (calcul, dossier PDF en français,
+arabe, chinois et russe, DXF), page d'accueil et notice testées dans Chrome, script de préparation CI,
+syntaxe YAML du workflow. Non testé ici : la compilation Electron réelle sur les serveurs GitHub.

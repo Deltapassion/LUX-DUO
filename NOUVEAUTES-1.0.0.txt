@@ -1,0 +1,44 @@
+LUX DUO 1.0.0 — première version publique
+Jacques Branas, en collaboration avec Claude.ai — licence GNU GPL v3
+
+Le logiciel
+- Calcul et implantation d'éclairage intérieur dans l'esprit de l'ancien DIALux Light.
+- Un seul fichier, LUX-DUO.html : rien à installer, fonctionne sans Internet (Chrome, Edge ou Firefox).
+- Versions de bureau : Windows, Mac (Apple Silicon et Intel), Linux et Raspberry Pi.
+- Interface en 12 langues : français, anglais, espagnol, portugais, allemand, italien, grec, chinois, russe, ukrainien, arabe, albanais.
+
+Calcul
+- Pièce rectangulaire, en L ou polygonale ; hauteurs ht, hu, h' ; activités de l'échelle AFE et minima du Code du travail.
+- Guide de choix des facteurs de réflexion par matériau (faux plafond, pierre blanche, carrelage clair…) et du facteur de maintenance.
+- Calcul point par point (direct) et sphère intégrante (indirect) ; méthode du facteur d'utilisation du TD (K, J, d, F, N).
+- Recherche automatique du nombre minimal de luminaires, uniformité visée, interdistance maximale vérifiée (entraxes et distance aux murs).
+
+Luminaires
+- Catalogue intégré Philips et LEDVANCE (OSRAM), utilisable sans Internet (photométrie type signalée).
+- Import des fichiers officiels LDT (Eulumdat), IES et GLDF de tous les fabricants ; pack catalogue hors ligne.
+- Encastré, plafonnier ou suspendu ; alignement sur la trame du faux plafond.
+
+Plans et dossier
+- Plan coté pour l'atelier : cotes en chaîne et cumulées, bords des luminaires pour les découpes.
+- Courbes isolux en fausses couleurs ; export DXF, SVG, CSV, rapport HTML et PDF.
+- Dossier client PDF : page de garde avec logo, synthèse, détail du calcul, plans, nomenclature chiffrée,
+  notice de pose pour l'atelier, fiche du luminaire, notes et signatures.
+
+Confort
+- Bulles d'aide au survol, correcteur orthographique, traducteur des notes (dans Claude), 7 thèmes de couleurs,
+  boutons en relief, recherche des nouvelles éditions au démarrage.
+
+Sécurité et normes
+- Fichiers ouverts contrôlés (projets, packs, LDT / IES / GLDF), politique de sécurité du contenu, bibliothèques à jour
+  (jsPDF 4.2.1), version de bureau verrouillée (bac à sable, aucune autorisation matérielle).
+- Contrôles complémentaires NF EN 12464-1:2021 : éclairement moyen des murs et du plafond (estimation).
+
+Documentation : notice illustrée en 12 langues (HTML et PDF), site deltapassion.github.io/LUX-DUO
+Soutenir le projet : ko-fi.com/djlatinjazz — contact : deltapassion@gmx.com
+
+—
+
+LUX DUO 1.0.0 — first public release
+Indoor lighting calculation and layout in the spirit of the former DIALux Light: number of luminaires, dimensioned plan
+for the workshop, isolux curves, built-in Philips and LEDVANCE catalogue, LDT / IES / GLDF import, maximum spacing check,
+PDF client report, DXF export, 12 languages. Windows, Mac, Linux, Raspberry Pi, or a single HTML file that works offline.
