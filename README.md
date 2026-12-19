@@ -18,6 +18,11 @@
 - crée un **dossier client PDF** : page de garde avec logo, calcul détaillé, plans, nomenclature chiffrée, notice de pose, fiche luminaire ;
 - exporte en **DXF**, SVG, CSV et HTML ; interface en **12 langues**, 7 thèmes, bulles d'aide, correcteur orthographique.
 
+## Vidéos de présentation · Presentation videos
+
+- 🇫🇷 [Présentation en français (YouTube)](https://youtu.be/qN-FYihgXnk)
+- 🇬🇧 [Presentation in English (YouTube)](https://youtu.be/qLAAUhhFQJk)
+
 ## Télécharger
 
 Les versions Windows, Mac (Apple Silicon et Intel), Linux et Raspberry Pi sont dans les
